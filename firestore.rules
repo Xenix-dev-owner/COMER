@@ -1,0 +1,487 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    function isCatalogAdmin() {
+      return isVerified() && request.auth.token.email == 'captainopi09@gmail.com';
+    }
+
+    // Health check document for client SDK startup validation
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // Validation Blueprint: StoreCatalog
+    function isValidStoreCatalog(data, storeId) {
+      return data.keys().hasAll([
+          'slug', 'name', 'category', 'cuisineOrAisle', 'rating', 'reviewCount',
+          'etaMinutes', 'currency', 'deliveryFeeKes', 'deliveryFeeDisplay',
+          'freeDeliveryThresholdKes', 'freeDeliveryThresholdDisplay',
+          'dietaryTags', 'imageUrl', 'isFeatured', 'locationName', 'dealBanner',
+          'operator', 'centralContact', 'departments', 'branches', 'menuCategories',
+          'menuItemCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'slug', 'name', 'category', 'cuisineOrAisle', 'rating', 'reviewCount',
+          'etaMinutes', 'currency', 'deliveryFeeKes', 'deliveryFeeDisplay',
+          'freeDeliveryThresholdKes', 'freeDeliveryThresholdDisplay',
+          'dietaryTags', 'imageUrl', 'isFeatured', 'locationName', 'dealBanner',
+          'operator', 'centralContact', 'departments', 'branches', 'menuCategories',
+          'menuItemCount', 'createdAt', 'updatedAt'
+        ])
+        && data.slug is string && data.slug == storeId && data.slug.size() >= 1 && data.slug.size() <= 80
+        && data.slug.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.category in ['restaurant', 'supermarket', 'pharmacy', 'essentials']
+        && data.cuisineOrAisle is string && data.cuisineOrAisle.size() >= 1 && data.cuisineOrAisle.size() <= 240
+        && data.rating is number && data.rating >= 0 && data.rating <= 5
+        && data.reviewCount is int && data.reviewCount >= 0 && data.reviewCount <= 1000000
+        && data.etaMinutes is int && data.etaMinutes >= 1 && data.etaMinutes <= 180
+        && data.currency == 'KES'
+        && data.deliveryFeeKes is number && data.deliveryFeeKes >= 0 && data.deliveryFeeKes <= 20000
+        && data.deliveryFeeDisplay is string && data.deliveryFeeDisplay.size() >= 1 && data.deliveryFeeDisplay.size() <= 32
+        && data.freeDeliveryThresholdKes is number && data.freeDeliveryThresholdKes >= 0 && data.freeDeliveryThresholdKes <= 100000
+        && data.freeDeliveryThresholdDisplay is string && data.freeDeliveryThresholdDisplay.size() >= 1 && data.freeDeliveryThresholdDisplay.size() <= 32
+        && data.dietaryTags is list && data.dietaryTags.size() <= 20
+        && (data.dietaryTags.size() == 0 || (data.dietaryTags[0] is string && data.dietaryTags[0].size() <= 60))
+        && data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 300
+        && data.isFeatured is bool
+        && data.locationName is string && data.locationName.size() >= 1 && data.locationName.size() <= 200
+        && data.dealBanner is string && data.dealBanner.size() <= 240
+        && data.operator is string && data.operator.size() <= 120
+        && data.centralContact is string && data.centralContact.size() <= 64
+        && data.departments is list && data.departments.size() <= 30
+        && (data.departments.size() == 0 || (data.departments[0] is string && data.departments[0].size() <= 80))
+        && data.branches is list && data.branches.size() <= 40
+        && (data.branches.size() == 0 || (data.branches[0] is map && data.branches[0].keys().hasAll(['name', 'region', 'address', 'hours'])))
+        && data.menuCategories is list && data.menuCategories.size() <= 40
+        && (data.menuCategories.size() == 0 || (data.menuCategories[0] is map && data.menuCategories[0].keys().hasAll(['categoryTag', 'categorySlug', 'itemCount', 'minPriceKes', 'maxPriceKes', 'currency'])))
+        && data.menuItemCount is int && data.menuItemCount >= 0 && data.menuItemCount <= 5000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: MenuItemCatalog
+    function isValidMenuItemCatalog(data, itemId) {
+      return data.keys().hasAll([
+          'itemId', 'storeSlug', 'storeName', 'canonicalSku', 'name', 'description',
+          'categoryTag', 'categorySlug', 'categoryOrder', 'currency', 'priceKes',
+          'priceFormatted', 'unitLabel', 'dietaryTags', 'spiceOptions', 'addons',
+          'calories', 'isAvailable', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'itemId', 'storeSlug', 'storeName', 'canonicalSku', 'name', 'description',
+          'categoryTag', 'categorySlug', 'categoryOrder', 'currency', 'priceKes',
+          'priceFormatted', 'unitLabel', 'dietaryTags', 'spiceOptions', 'addons',
+          'calories', 'isAvailable', 'createdAt', 'updatedAt'
+        ])
+        && data.itemId is string && data.itemId == itemId && data.itemId.size() >= 1 && data.itemId.size() <= 128
+        && data.itemId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.storeSlug is string && data.storeSlug.size() >= 1 && data.storeSlug.size() <= 80
+        && data.storeSlug.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.storeName is string && data.storeName.size() >= 1 && data.storeName.size() <= 120
+        && data.canonicalSku is string && data.canonicalSku.size() >= 1 && data.canonicalSku.size() <= 96
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 180
+        && data.description is string && data.description.size() <= 600
+        && data.categoryTag is string && data.categoryTag.size() >= 1 && data.categoryTag.size() <= 100
+        && data.categorySlug is string && data.categorySlug.size() >= 1 && data.categorySlug.size() <= 100
+        && data.categorySlug.matches('^[a-z0-9_\\-]+$')
+        && data.categoryOrder is int && data.categoryOrder >= 0 && data.categoryOrder <= 1000
+        && data.currency == 'KES'
+        && data.priceKes is number && data.priceKes >= 0 && data.priceKes <= 500000
+        && data.priceFormatted is string && data.priceFormatted.size() >= 1 && data.priceFormatted.size() <= 32
+        && data.unitLabel is string && data.unitLabel.size() >= 1 && data.unitLabel.size() <= 80
+        && data.dietaryTags is list && data.dietaryTags.size() <= 20
+        && (data.dietaryTags.size() == 0 || (data.dietaryTags[0] is string && data.dietaryTags[0].size() <= 60))
+        && data.spiceOptions is list && data.spiceOptions.size() <= 20
+        && (data.spiceOptions.size() == 0 || (data.spiceOptions[0] is string && data.spiceOptions[0].size() <= 60))
+        && data.addons is list && data.addons.size() <= 25
+        && (data.addons.size() == 0 || (data.addons[0] is map && data.addons[0].keys().hasAll(['name', 'priceKes', 'priceFormatted', 'currency']) && data.addons[0].priceKes is number && data.addons[0].priceKes >= 0 && data.addons[0].currency == 'KES'))
+        && data.calories is int && data.calories >= 0 && data.calories <= 20000
+        && data.isAvailable is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Public Storefront Catalog (public read, strictly verified admin write)
+    match /stores/{storeId} {
+      allow get: if isValidId(storeId);
+      allow list: if resource.data.currency == 'KES';
+
+      allow create: if isValidId(storeId)
+        && isCatalogAdmin()
+        && isValidStoreCatalog(incoming(), storeId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(storeId)
+        && isCatalogAdmin()
+        && isValidStoreCatalog(incoming(), storeId)
+        && incoming().slug == existing().slug
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'category', 'cuisineOrAisle', 'rating', 'reviewCount',
+          'etaMinutes', 'currency', 'deliveryFeeKes', 'deliveryFeeDisplay',
+          'freeDeliveryThresholdKes', 'freeDeliveryThresholdDisplay',
+          'dietaryTags', 'imageUrl', 'isFeatured', 'locationName', 'dealBanner',
+          'operator', 'centralContact', 'departments', 'branches', 'menuCategories',
+          'menuItemCount', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(storeId) && isCatalogAdmin();
+    }
+
+    // Public Category-Grouped Menu Items (public read, strictly verified admin write)
+    match /menuItems/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if resource.data.currency == 'KES';
+
+      allow create: if isValidId(itemId)
+        && isCatalogAdmin()
+        && isValidMenuItemCatalog(incoming(), itemId)
+        && exists(/databases/$(database)/documents/stores/$(incoming().storeSlug))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(itemId)
+        && isCatalogAdmin()
+        && isValidMenuItemCatalog(incoming(), itemId)
+        && incoming().itemId == existing().itemId
+        && incoming().storeSlug == existing().storeSlug
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'storeName', 'canonicalSku', 'name', 'description',
+          'categoryTag', 'categorySlug', 'categoryOrder', 'currency', 'priceKes',
+          'priceFormatted', 'unitLabel', 'dietaryTags', 'spiceOptions', 'addons',
+          'calories', 'isAvailable', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(itemId) && isCatalogAdmin();
+    }
+
+    // Validation Blueprint: UserProfile
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'rewardsPoints', 'themePreference', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'themePreference', 'colabAlias', 'deliveryNote', 'rewardsPoints', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.themePreference in ['light', 'dark', 'system', 'custom']
+        && data.rewardsPoints is int && data.rewardsPoints >= 0 && data.rewardsPoints <= 100000
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 100))
+        && (!('colabAlias' in data) || (data.colabAlias is string && data.colabAlias.size() <= 200))
+        && (!('deliveryNote' in data) || (data.deliveryNote is string && data.deliveryNote.size() <= 240))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: ActiveOrderTransit
+    function isValidActiveOrder(data, userId, orderId) {
+      return data.keys().hasAll([
+          'orderCode', 'userId', 'storeId', 'storeName', 'neighborhood', 'courierName',
+          'items', 'subtotalKes', 'deliveryFeeKes', 'discountKes', 'tipKes', 'totalKes',
+          'fulfillmentType', 'paymentMethod', 'status', 'stageLabel', 'liveStep',
+          'progress', 'etaMinutes', 'distanceRemainingKm', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderCode', 'userId', 'storeId', 'storeName', 'neighborhood', 'courierName',
+          'items', 'subtotalKes', 'deliveryFeeKes', 'discountKes', 'tipKes', 'totalKes',
+          'fulfillmentType', 'paymentMethod', 'status', 'stageLabel', 'liveStep',
+          'progress', 'etaMinutes', 'distanceRemainingKm', 'createdAt', 'updatedAt'
+        ])
+        && data.orderCode is string && data.orderCode == orderId
+        && data.orderCode.size() >= 3 && data.orderCode.size() <= 32
+        && data.orderCode.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && data.storeId is int && data.storeId >= 1 && data.storeId <= 100000
+        && data.storeName is string && data.storeName.size() >= 1 && data.storeName.size() <= 100
+        && data.neighborhood is string && data.neighborhood.size() >= 1 && data.neighborhood.size() <= 80
+        && data.courierName is string && data.courierName.size() >= 1 && data.courierName.size() <= 100
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 25
+        && data.items[0] is map
+        && data.items[0].keys().hasAll(['cartKey', 'menuItemId', 'storeId', 'storeName', 'name', 'unitPriceKes', 'quantity'])
+        && data.items[0].keys().hasOnly(['cartKey', 'menuItemId', 'storeId', 'storeName', 'name', 'unitPriceKes', 'quantity', 'spiceLevel'])
+        && data.items[0].cartKey is string && data.items[0].cartKey.size() >= 1 && data.items[0].cartKey.size() <= 120
+        && data.items[0].menuItemId is int && data.items[0].menuItemId >= 1
+        && data.items[0].storeId is int && data.items[0].storeId >= 1
+        && data.items[0].storeName is string && data.items[0].storeName.size() >= 1 && data.items[0].storeName.size() <= 100
+        && data.items[0].name is string && data.items[0].name.size() >= 1 && data.items[0].name.size() <= 120
+        && data.items[0].unitPriceKes is number && data.items[0].unitPriceKes >= 0 && data.items[0].unitPriceKes <= 200000
+        && data.items[0].quantity is int && data.items[0].quantity >= 1 && data.items[0].quantity <= 99
+        && (!('spiceLevel' in data.items[0]) || (data.items[0].spiceLevel is string && data.items[0].spiceLevel.size() <= 40))
+        && data.subtotalKes is number && data.subtotalKes >= 0 && data.subtotalKes <= 500000
+        && data.deliveryFeeKes is number && data.deliveryFeeKes >= 0 && data.deliveryFeeKes <= 10000
+        && data.discountKes is number && data.discountKes >= 0 && data.discountKes <= 500000
+        && data.tipKes is number && data.tipKes >= 0 && data.tipKes <= 20000
+        && data.totalKes is number && data.totalKes >= 0 && data.totalKes <= 500000
+        && data.fulfillmentType in ['delivery', 'pickup']
+        && data.paymentMethod in ['mpesa', 'card']
+        && data.status in ['confirmed', 'preparing', 'picked_up', 'arriving', 'delivered']
+        && data.stageLabel is string && data.stageLabel.size() >= 1 && data.stageLabel.size() <= 80
+        && data.liveStep is int && data.liveStep >= 0 && data.liveStep <= 4
+        && data.progress is number && data.progress >= 0 && data.progress <= 100
+        && data.etaMinutes is int && data.etaMinutes >= 0 && data.etaMinutes <= 180
+        && data.distanceRemainingKm is number && data.distanceRemainingKm >= 0 && data.distanceRemainingKm <= 50
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: OrderHistoryRecord
+    function isValidOrderHistory(data, userId, orderId) {
+      return data.keys().hasAll([
+          'orderCode', 'userId', 'storeId', 'storeName', 'neighborhood', 'courierName',
+          'itemCount', 'itemsSummary', 'totalKes', 'fulfillmentType', 'paymentMethod',
+          'status', 'stageLabel', 'progress', 'etaMinutes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderCode', 'userId', 'storeId', 'storeName', 'neighborhood', 'courierName',
+          'itemCount', 'itemsSummary', 'items', 'totalKes', 'fulfillmentType', 'paymentMethod',
+          'status', 'stageLabel', 'progress', 'etaMinutes', 'createdAt', 'updatedAt'
+        ])
+        && data.orderCode is string && data.orderCode == orderId
+        && data.orderCode.size() >= 3 && data.orderCode.size() <= 32
+        && data.orderCode.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && data.storeId is int && data.storeId >= 1 && data.storeId <= 100000
+        && data.storeName is string && data.storeName.size() >= 1 && data.storeName.size() <= 100
+        && data.neighborhood is string && data.neighborhood.size() >= 1 && data.neighborhood.size() <= 80
+        && data.courierName is string && data.courierName.size() >= 1 && data.courierName.size() <= 100
+        && data.itemCount is int && data.itemCount >= 1 && data.itemCount <= 200
+        && data.itemsSummary is string && data.itemsSummary.size() >= 1 && data.itemsSummary.size() <= 240
+        && (!('items' in data) || (
+          data.items is list
+          && data.items.size() >= 1 && data.items.size() <= 25
+          && data.items[0] is map
+          && data.items[0].keys().hasAll(['cartKey', 'menuItemId', 'storeId', 'storeName', 'name', 'unitPriceKes', 'quantity'])
+          && data.items[0].keys().hasOnly(['cartKey', 'menuItemId', 'storeId', 'storeName', 'name', 'unitPriceKes', 'quantity', 'spiceLevel'])
+          && data.items[0].cartKey is string && data.items[0].cartKey.size() >= 1 && data.items[0].cartKey.size() <= 120
+          && data.items[0].menuItemId is int && data.items[0].menuItemId >= 1
+          && data.items[0].storeId is int && data.items[0].storeId >= 1
+          && data.items[0].storeName is string && data.items[0].storeName.size() >= 1 && data.items[0].storeName.size() <= 100
+          && data.items[0].name is string && data.items[0].name.size() >= 1 && data.items[0].name.size() <= 120
+          && data.items[0].unitPriceKes is number && data.items[0].unitPriceKes >= 0 && data.items[0].unitPriceKes <= 200000
+          && data.items[0].quantity is int && data.items[0].quantity >= 1 && data.items[0].quantity <= 99
+          && (!('spiceLevel' in data.items[0]) || (data.items[0].spiceLevel is string && data.items[0].spiceLevel.size() <= 40))
+        ))
+        && data.totalKes is number && data.totalKes >= 0 && data.totalKes <= 500000
+        && data.fulfillmentType in ['delivery', 'pickup']
+        && data.paymentMethod in ['mpesa', 'card']
+        && data.status in ['confirmed', 'preparing', 'picked_up', 'arriving', 'delivered']
+        && data.stageLabel is string && data.stageLabel.size() >= 1 && data.stageLabel.size() <= 80
+        && data.progress is number && data.progress >= 0 && data.progress <= 100
+        && data.etaMinutes is int && data.etaMinutes >= 0 && data.etaMinutes <= 180
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: OrderFeedback
+    function isValidOrderFeedback(data, userId, orderId) {
+      return data.keys().hasAll([
+          'orderCode', 'userId', 'storeId', 'storeName', 'rating',
+          'sentiment', 'comment', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderCode', 'userId', 'storeId', 'storeName', 'rating',
+          'sentiment', 'comment', 'createdAt', 'updatedAt'
+        ])
+        && data.orderCode is string && data.orderCode == orderId
+        && data.orderCode.size() >= 3 && data.orderCode.size() <= 32
+        && data.orderCode.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+        && data.storeId is int && data.storeId >= 1 && data.storeId <= 100000
+        && data.storeName is string && data.storeName.size() >= 1 && data.storeName.size() <= 100
+        && data.rating is int && data.rating >= 1 && data.rating <= 5
+        && data.sentiment in ['positive', 'neutral', 'negative']
+        && data.comment is string && data.comment.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isVerified()
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().rewardsPoints <= 250
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isVerified()
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().diff(existing()).affectedKeys().hasOnly(['themePreference', 'colabAlias', 'deliveryNote', 'displayName', 'updatedAt'])
+            && incoming().rewardsPoints == existing().rewardsPoints)
+          ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['rewardsPoints', 'updatedAt'])
+            && incoming().rewardsPoints >= existing().rewardsPoints
+            && incoming().rewardsPoints <= existing().rewardsPoints + 500)
+        );
+
+      allow delete: if false;
+
+      // Validation Blueprint: SavedBasket
+      function isValidSavedBasket(data, userId) {
+        return data.keys().hasAll(['userId', 'title', 'skus', 'createdAt', 'updatedAt'])
+          && data.keys().hasOnly(['userId', 'title', 'skus', 'preferredMerchant', 'createdAt', 'updatedAt'])
+          && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+          && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
+          && data.skus is list && data.skus.size() >= 1 && data.skus.size() <= 25
+          && data.skus[0] is string && data.skus[0].size() <= 64
+          && (!('preferredMerchant' in data) || (data.preferredMerchant is string && data.preferredMerchant.size() <= 80))
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp;
+      }
+
+      match /savedBaskets/{basketId} {
+        allow get: if isValidId(userId) && isValidId(basketId) && isOwner(userId);
+        allow list: if isSignedIn() && resource.data.userId == request.auth.uid && request.auth.uid == userId;
+
+        allow create: if isValidId(userId) && isValidId(basketId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidSavedBasket(incoming(), userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isValidId(userId) && isValidId(basketId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidSavedBasket(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'skus', 'preferredMerchant', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(basketId) && isVerified() && isOwner(userId);
+      }
+
+      // Real-time Active Orders Transit Subcollection
+      match /activeOrders/{orderId} {
+        allow get: if isValidId(userId) && isValidId(orderId) && isOwner(userId);
+        allow list: if isSignedIn() && resource.data.userId == request.auth.uid && request.auth.uid == userId;
+
+        allow create: if isValidId(userId) && isValidId(orderId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidActiveOrder(incoming(), userId, orderId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().status == 'confirmed'
+          && incoming().liveStep == 0
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isValidId(userId) && isValidId(orderId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidActiveOrder(incoming(), userId, orderId)
+          && existing().status != 'delivered'
+          && incoming().orderCode == existing().orderCode
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().liveStep >= existing().liveStep
+          && incoming().progress >= existing().progress
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'stageLabel', 'liveStep', 'progress', 'etaMinutes', 'distanceRemainingKm', 'updatedAt'
+          ]);
+
+        allow delete: if isValidId(userId) && isValidId(orderId) && isVerified() && isOwner(userId);
+      }
+
+      // Persistent Order History Subcollection
+      match /orderHistory/{orderId} {
+        allow get: if isValidId(userId) && isValidId(orderId) && isOwner(userId);
+        allow list: if isSignedIn() && resource.data.userId == request.auth.uid && request.auth.uid == userId;
+
+        allow create: if isValidId(userId) && isValidId(orderId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidOrderHistory(incoming(), userId, orderId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isValidId(userId) && isValidId(orderId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidOrderHistory(incoming(), userId, orderId)
+          && existing().status != 'delivered'
+          && incoming().orderCode == existing().orderCode
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().progress >= existing().progress
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'stageLabel', 'progress', 'etaMinutes', 'updatedAt'
+          ]);
+
+        allow delete: if false;
+      }
+
+      // Post-Delivery Order Feedback & Sentiment Subcollection
+      match /orderFeedback/{orderId} {
+        allow get: if isValidId(userId) && isValidId(orderId) && isOwner(userId);
+        allow list: if isSignedIn() && resource.data.userId == request.auth.uid && request.auth.uid == userId;
+
+        allow create: if isValidId(userId) && isValidId(orderId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidOrderFeedback(incoming(), userId, orderId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && exists(/databases/$(database)/documents/users/$(userId)/orderHistory/$(orderId))
+          && get(/databases/$(database)/documents/users/$(userId)/orderHistory/$(orderId)).data.status == 'delivered'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isValidId(userId) && isValidId(orderId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidOrderFeedback(incoming(), userId, orderId)
+          && incoming().orderCode == existing().orderCode
+          && incoming().userId == existing().userId
+          && incoming().storeId == existing().storeId
+          && incoming().storeName == existing().storeName
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'rating', 'sentiment', 'comment', 'updatedAt'
+          ]);
+
+        allow delete: if false;
+      }
+    }
+  }
+}

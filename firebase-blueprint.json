@@ -1,0 +1,639 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user preferences, Kula Rewards points balance, and Colab tunnel alias.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "themePreference": {
+          "type": "string",
+          "enum": ["light", "dark", "system", "custom"]
+        },
+        "colabAlias": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "deliveryNote": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "rewardsPoints": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "rewardsPoints", "themePreference", "createdAt", "updatedAt"]
+    },
+    "SavedBasket": {
+      "title": "SavedBasket",
+      "description": "User-saved supermarket and fast-food price comparison basket.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "skus": {
+          "type": "array",
+          "description": "Bounded list of canonical SKUs in the comparison basket (max 25)."
+        },
+        "preferredMerchant": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "title", "skus", "createdAt", "updatedAt"]
+    },
+    "ActiveOrderTransit": {
+      "title": "ActiveOrderTransit",
+      "description": "Real-time order and courier transit state tracked persistently on the live delivery map.",
+      "type": "object",
+      "properties": {
+        "orderCode": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "storeId": {
+          "type": "integer"
+        },
+        "storeName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "neighborhood": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "courierName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list of ordered line items (1..25) for receipt and reorder rendering."
+        },
+        "subtotalKes": {
+          "type": "number"
+        },
+        "deliveryFeeKes": {
+          "type": "number"
+        },
+        "discountKes": {
+          "type": "number"
+        },
+        "tipKes": {
+          "type": "number"
+        },
+        "totalKes": {
+          "type": "number"
+        },
+        "fulfillmentType": {
+          "type": "string",
+          "enum": ["delivery", "pickup"]
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["mpesa", "card"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["confirmed", "preparing", "picked_up", "arriving", "delivered"]
+        },
+        "stageLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "liveStep": {
+          "type": "integer"
+        },
+        "progress": {
+          "type": "number"
+        },
+        "etaMinutes": {
+          "type": "integer"
+        },
+        "distanceRemainingKm": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderCode",
+        "userId",
+        "storeId",
+        "storeName",
+        "neighborhood",
+        "courierName",
+        "items",
+        "subtotalKes",
+        "deliveryFeeKes",
+        "discountKes",
+        "tipKes",
+        "totalKes",
+        "fulfillmentType",
+        "paymentMethod",
+        "status",
+        "stageLabel",
+        "liveStep",
+        "progress",
+        "etaMinutes",
+        "distanceRemainingKm",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrderHistoryRecord": {
+      "title": "OrderHistoryRecord",
+      "description": "Persistent user order history entry synced alongside live transit milestones.",
+      "type": "object",
+      "properties": {
+        "orderCode": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "storeId": {
+          "type": "integer"
+        },
+        "storeName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "neighborhood": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "courierName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "itemCount": {
+          "type": "integer"
+        },
+        "itemsSummary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list of ordered line items (1..25) enabling instant quick reorder."
+        },
+        "totalKes": {
+          "type": "number"
+        },
+        "fulfillmentType": {
+          "type": "string",
+          "enum": ["delivery", "pickup"]
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["mpesa", "card"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["confirmed", "preparing", "picked_up", "arriving", "delivered"]
+        },
+        "stageLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "progress": {
+          "type": "number"
+        },
+        "etaMinutes": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderCode",
+        "userId",
+        "storeId",
+        "storeName",
+        "neighborhood",
+        "courierName",
+        "itemCount",
+        "itemsSummary",
+        "totalKes",
+        "fulfillmentType",
+        "paymentMethod",
+        "status",
+        "stageLabel",
+        "progress",
+        "etaMinutes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StoreCatalog": {
+      "title": "StoreCatalog",
+      "description": "Nairobi merchant store record with branch directory, standardized KES fee fields, and category-grouped menu summary.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["restaurant", "supermarket", "pharmacy", "essentials"]
+        },
+        "cuisineOrAisle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "rating": {
+          "type": "number"
+        },
+        "reviewCount": {
+          "type": "integer"
+        },
+        "etaMinutes": {
+          "type": "integer"
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["KES"]
+        },
+        "deliveryFeeKes": {
+          "type": "number"
+        },
+        "deliveryFeeDisplay": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "freeDeliveryThresholdKes": {
+          "type": "number"
+        },
+        "freeDeliveryThresholdDisplay": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "dietaryTags": {
+          "type": "array",
+          "description": "Bounded list of dietary tags (max 20)."
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "isFeatured": {
+          "type": "boolean"
+        },
+        "locationName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "dealBanner": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "operator": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "centralContact": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "departments": {
+          "type": "array",
+          "description": "Bounded list of store departments (max 30)."
+        },
+        "branches": {
+          "type": "array",
+          "description": "Bounded list of Nairobi branches (max 40)."
+        },
+        "menuCategories": {
+          "type": "array",
+          "description": "Category-based grouping metadata with item counts and KES min/max price ranges (max 40)."
+        },
+        "menuItemCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "slug",
+        "name",
+        "category",
+        "cuisineOrAisle",
+        "rating",
+        "reviewCount",
+        "etaMinutes",
+        "currency",
+        "deliveryFeeKes",
+        "deliveryFeeDisplay",
+        "freeDeliveryThresholdKes",
+        "freeDeliveryThresholdDisplay",
+        "dietaryTags",
+        "imageUrl",
+        "isFeatured",
+        "locationName",
+        "dealBanner",
+        "operator",
+        "centralContact",
+        "departments",
+        "branches",
+        "menuCategories",
+        "menuItemCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MenuItemCatalog": {
+      "title": "MenuItemCatalog",
+      "description": "Category-grouped catalog item with standardized KES pricing fields linked to a parent store.",
+      "type": "object",
+      "properties": {
+        "itemId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "storeSlug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "storeName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "canonicalSku": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "categoryTag": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "categorySlug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[a-z0-9_\\-]+$"
+        },
+        "categoryOrder": {
+          "type": "integer"
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["KES"]
+        },
+        "priceKes": {
+          "type": "number"
+        },
+        "priceFormatted": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "unitLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "dietaryTags": {
+          "type": "array",
+          "description": "Bounded list of dietary tags (max 20)."
+        },
+        "spiceOptions": {
+          "type": "array",
+          "description": "Bounded list of spice/flavor options (max 20)."
+        },
+        "addons": {
+          "type": "array",
+          "description": "Bounded list of standardized KES add-on maps (max 25)."
+        },
+        "calories": {
+          "type": "integer"
+        },
+        "isAvailable": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "itemId",
+        "storeSlug",
+        "storeName",
+        "canonicalSku",
+        "name",
+        "description",
+        "categoryTag",
+        "categorySlug",
+        "categoryOrder",
+        "currency",
+        "priceKes",
+        "priceFormatted",
+        "unitLabel",
+        "dietaryTags",
+        "spiceOptions",
+        "addons",
+        "calories",
+        "isAvailable",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrderFeedback": {
+      "title": "OrderFeedback",
+      "description": "Customer rating, comment, and classified sentiment recorded upon order delivery.",
+      "type": "object",
+      "properties": {
+        "orderCode": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "storeId": {
+          "type": "integer"
+        },
+        "storeName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "rating": {
+          "type": "integer"
+        },
+        "sentiment": {
+          "type": "string",
+          "enum": ["positive", "neutral", "negative"]
+        },
+        "comment": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderCode",
+        "userId",
+        "storeId",
+        "storeName",
+        "rating",
+        "sentiment",
+        "comment",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile, theme preference, and Kula Rewards points."
+    },
+    "/users/{userId}/savedBaskets/{basketId}": {
+      "schema": { "$ref": "#/entities/SavedBasket" },
+      "description": "Saved cross-merchant comparison baskets owned by the user."
+    },
+    "/users/{userId}/activeOrders/{orderId}": {
+      "schema": { "$ref": "#/entities/ActiveOrderTransit" },
+      "description": "Real-time transit tracking records for orders currently in progress."
+    },
+    "/users/{userId}/orderHistory/{orderId}": {
+      "schema": { "$ref": "#/entities/OrderHistoryRecord" },
+      "description": "Persistent user order history records with latest delivery status."
+    },
+    "/users/{userId}/orderFeedback/{orderId}": {
+      "schema": { "$ref": "#/entities/OrderFeedback" },
+      "description": "Post-delivery order ratings, customer comments, and sentiment scores owned by the user."
+    },
+    "/stores/{storeId}": {
+      "schema": { "$ref": "#/entities/StoreCatalog" },
+      "description": "Public Nairobi merchant catalog documents with branches, KES fee standards, and category summaries."
+    },
+    "/menuItems/{itemId}": {
+      "schema": { "$ref": "#/entities/MenuItemCatalog" },
+      "description": "Public category-grouped catalog menu items with standardized KES pricing."
+    }
+  }
+}

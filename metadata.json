@@ -1,0 +1,6 @@
+{
+  "name": "Kula 2.0",
+  "description": "AI-powered food and supermarket delivery marketplace with real-time side-by-side price comparison, hybrid Google Colab Ollama and Gemini multimodal intelligence, and a downloadable VS Code visual automation extension.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
